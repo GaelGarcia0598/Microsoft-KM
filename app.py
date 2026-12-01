@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import html
 import sys
 from pathlib import Path
 
-import matplotlib.pyplot as plt
 import networkx as nx
 import plotly.graph_objects as go
 import streamlit as st
@@ -16,7 +14,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from classifier import classify_text, make_model, train_and_evaluate  # noqa: E402
 from common import load_documents  # noqa: E402
-from semantic_search import SemanticSearch, expand_query  # noqa: E402
+from language import build_chat_response, category_label, t  # noqa: E402
+from semantic_search import SemanticSearch  # noqa: E402
 
 
 st.set_page_config(
@@ -41,17 +40,20 @@ def build_system():
 docs, search_engine, classifier_model = build_system()
 
 
-def source_card(doc, score=None):
+def source_card(doc, score=None, language="en"):
     """Render one grounded result using Streamlit-native components."""
     label = f"{doc['id']} | {doc['title']}"
     if score is not None:
-        label += f"  -  similarity {score:.3f}"
+        label += f"  -  {t('similarity', language)} {score:.3f}"
     with st.expander(label, expanded=True):
-        st.caption(doc["category"].replace("_", " ").title())
+        st.caption(
+            f"{category_label(doc['category'], language)} · "
+            f"{t('source_language_label', language)}"
+        )
         st.write(doc["text"])
 
 
-def build_knowledge_graph():
+def build_knowledge_graph(language="en"):
     """Build an expanded document-concept-category graph."""
     graph = nx.Graph()
 
@@ -103,9 +105,10 @@ def build_knowledge_graph():
         "technical_doc": ["VPN", "Email", "Security", "Backup"],
         "project_report": ["Performance", "Security", "Backup"],
     }
-    for category, color in category_icons.items():
-        graph.add_node(category, kind="Category")
-        graph.add_edge(category, "IT Support Department", relation="ownedBy")
+    for category in category_icons:
+        category_name = category_label(category, language)
+        graph.add_node(category_name, kind="Category")
+        graph.add_edge(category_name, "IT Support Department", relation="ownedBy")
 
     topic_term_map = {
         "vpn": ["VPN", "Azure VPN Gateway"],
@@ -123,7 +126,11 @@ def build_knowledge_graph():
     for doc in docs:
         title = doc["title"]
         graph.add_node(doc["id"], kind="Document", title=title, category=doc["category"])
-        graph.add_edge(doc["id"], doc["category"], relation="belongsTo")
+        graph.add_edge(
+            doc["id"],
+            category_label(doc["category"], language),
+            relation="belongsTo",
+        )
         text = doc["text"].lower()
         for term, names in topic_term_map.items():
             if term in text:
@@ -137,8 +144,8 @@ def build_knowledge_graph():
 
 
 @st.cache_data
-def plot_knowledge_graph():
-    graph = build_knowledge_graph()
+def plot_knowledge_graph(language="en"):
+    graph = build_knowledge_graph(language)
     pos = nx.spring_layout(graph, seed=42, k=0.22)
     color_map = {
         "Document": "#59A14F",
@@ -179,12 +186,12 @@ def plot_knowledge_graph():
             hovertext=hover,
             hoverinfo="text",
             marker=dict(size=13 if kind != "Document" else 7, color=color, line=dict(width=1, color="#fff")),
-            name=kind,
+            name=t(f"graph_kind_{kind.lower()}", language),
         ))
     figure = go.Figure(
         data=traces,
         layout=go.Layout(
-            title="Microsoft IT Knowledge Graph",
+            title=t("graph_title", language),
             showlegend=True,
             hovermode="closest",
             margin=dict(b=10, l=10, r=10, t=40),
@@ -202,224 +209,278 @@ if "chat_history" not in st.session_state:
     st.session_state.chat_history = []
 
 
-st.sidebar.title("Microsoft Knowledge Desk")
-st.sidebar.caption("Synthetic IT-support knowledge base")
-st.sidebar.metric("Repository documents", len(docs))
-st.sidebar.metric("Categories", 6)
+language_option = st.sidebar.selectbox(
+    f"{t('language_label', 'en')} / {t('language_label', 'es')}",
+    [t("english", "en"), t("spanish", "es")],
+    key="interface_language",
+)
+language = "es" if language_option == t("spanish", "es") else "en"
+
+st.sidebar.title(t("brand", language))
+st.sidebar.caption(t("synthetic_caption", language))
+st.sidebar.metric(t("documents_metric", language), len(docs))
+st.sidebar.metric(t("categories_metric", language), 6)
 page = st.sidebar.radio(
-    "Workspace",
-    ["Overview", "Search & Recommendations", "IT Support Chatbot", "Knowledge Graph", "Evaluation"],
+    t("workspace_label", language),
+    [
+        t("overview_nav", language),
+        t("search_nav", language),
+        t("chat_nav", language),
+        t("graph_nav", language),
+        t("evaluation_nav", language),
+    ],
 )
 
 
-if page == "Overview":
-    st.title("Microsoft AI-Powered Knowledge Management")
-    st.caption("Final integrated prototype | IT support and frequent Microsoft technology issues")
+if page == t("overview_nav", language):
+    st.title(t("overview_title", language))
+    st.caption(t("overview_caption", language))
     col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Documents", len(docs))
-    col2.metric("Categories", 6)
-    col3.metric("Classifier CV", "93.8%")
-    col4.metric("Search top-1", "92%")
+    col1.metric(t("documents_metric", language), len(docs))
+    col2.metric(t("categories_metric", language), 6)
+    col3.metric(t("classifier_cv_metric", language), "93.8%")
+    col4.metric(t("search_top1_metric", language), "92%")
 
-    st.info(
-        "This prototype uses a synthetic Microsoft-style repository. "
-        "It is a class demonstration, not a product containing real internal Microsoft records."
-    )
+    st.info(t("synthetic_notice", language))
 
-    st.subheader("Integrated information flow")
+    st.subheader(t("integrated_flow", language))
     st.graphviz_chart(
-        """
-        digraph G {
+        f"""
+        digraph G {{
           rankdir=LR;
           node [shape=box, style="rounded,filled", fillcolor="#EAF2F8", fontname="Arial"];
-          repo [label="48-document repository"];
-          classify [label="TF-IDF classifier"];
-          retrieve [label="Cosine retrieval"];
-          recommend [label="Document recommender"];
-          chatbot [label="Grounded chatbot"];
-          graph [label="Knowledge graph"];
-          ui [label="Streamlit interface"];
+          repo [label="{t('repository_node', language)}"];
+          classify [label="{t('classifier_node', language)}"];
+          retrieve [label="{t('cosine_retrieval_node', language)}"];
+          recommend [label="{t('recommended_documents', language)}"];
+          chatbot [label="{t('chat_nav', language)}"];
+          graph [label="{t('graph_nav', language)}"];
+          ui [label="{t('streamlit_node', language)}"];
           repo -> classify -> ui;
           repo -> retrieve -> recommend -> ui;
           retrieve -> chatbot -> ui;
           repo -> graph -> ui;
-        }
+        }}
         """
     )
     st.markdown(
-        """
-        **Prototype scope**
-
-        - Automated classification of policies, manuals, incident reports, KB articles, technical documents and project reports.
-        - Cosine-similarity search and recommendation, contextualized by current and previous queries.
-        - An extractive chatbot that answers with sentence-level evidence from the repository.
-        - An interactive document/concept/category graph derived from the Microsoft ontology.
-        """
+        f"**{t('prototype_scope', language)}**\n\n"
+        f"- {t('scope_classification', language)}\n"
+        f"- {t('scope_search', language)}\n"
+        f"- {t('scope_chat', language)}\n"
+        f"- {t('scope_graph', language)}"
     )
 
 
-elif page == "Search & Recommendations":
-    st.title("Search and recommendations")
+elif page == t("search_nav", language):
+    st.title(t("search_title", language))
+    st.caption(t("english_corpus_note", language))
     query = st.text_input(
-        "Describe an IT-support problem or document need",
-        placeholder="For example: a VPN connection fails after certificate renewal",
+        t("search_query_label", language),
+        placeholder=t("search_placeholder", language),
     )
-    expand = st.toggle("Apply ontology query expansion", value=True)
-    top_k = st.slider("Number of recommendations", 1, 10, 5)
+    expand = st.toggle(t("ontology_toggle", language), value=True)
+    top_k = st.slider(t("recommendations_count", language), 1, 10, 5)
 
-    if st.button("Search repository", type="primary"):
+    if st.button(t("search_button", language), type="primary"):
         if not query.strip():
-            st.warning("Enter a query before searching.")
+            st.warning(t("search_empty", language))
         else:
-            with st.spinner("Retrieving and ranking repository documents..."):
-                expanded_query = expand_query(query) if expand else query
-                hits = search_engine.search(expanded_query, k=top_k, expand=False)
+            with st.spinner(t("search_spinner", language)):
+                hits = search_engine.search(query, k=top_k, expand=expand)
                 st.session_state.query_history.append(query)
             if not hits:
-                st.info("No repository document matched the query.")
+                st.info(t("search_no_matches", language))
             else:
-                st.subheader("Ranked results")
+                st.subheader(t("ranked_results", language))
                 for rank, (doc, score) in enumerate(hits, start=1):
                     st.markdown(f"**{rank}.**")
-                    source_card(doc, score)
+                    source_card(doc, score, language)
 
-                st.subheader("Recommended next documents")
+                st.subheader(t("recommended_documents", language))
                 context_queries = " ".join(st.session_state.query_history[-5:])
                 context_hits = search_engine.search(context_queries, k=min(top_k, 5), expand=False)
                 for doc, score in context_hits:
                     if doc["id"] not in {h["id"] for h, _ in hits}:
-                        source_card(doc, score)
+                        source_card(doc, score, language)
 
                 ranked_categories = sorted(
                     {doc["category"] for doc, _ in hits}
                 )
                 st.caption(
-                    "Context signal: "
+                    f"{t('context_signal', language)}: "
                     + (", ".join(st.session_state.query_history[-5:]))
-                    + " | result categories: "
-                    + ", ".join(ranked_categories)
+                    + f" | {t('result_categories', language)}: "
+                    + ", ".join(category_label(category, language) for category in ranked_categories)
                 )
 
 
-elif page == "IT Support Chatbot":
-    st.title("IT Support Chatbot")
-    st.caption("Retrieval-grounded answers | no external data or generative API is used")
+elif page == t("chat_nav", language):
+    st.title(t("chat_title", language))
+    st.caption(
+        f"{t('chat_caption', language)}. {t('english_corpus_note', language)}"
+    )
 
     for message in st.session_state.chat_history:
         with st.chat_message(message["role"]):
             st.write(message["content"])
             if message.get("sources"):
-                st.caption("Sources: " + ", ".join(message["sources"]))
+                st.caption(f"{t('sources_label', language)}: " + ", ".join(message["sources"]))
+            for excerpt in message.get("evidence", []):
+                st.caption(t("evidence_label", language))
+                st.write(f"{excerpt['id']} | {excerpt['title']}")
+                st.code(excerpt["excerpt"])
 
-    prompt = st.chat_input("Ask about VPN, password, printer, email, backup, or incident procedures")
+    prompt = st.chat_input(t("chat_prompt", language))
     if prompt:
         if not prompt.strip():
-            st.warning("Please enter a question.")
+            st.warning(t("chat_empty", language))
         else:
             st.session_state.chat_history.append({"role": "user", "content": prompt})
             with st.chat_message("user"):
                 st.write(prompt)
 
-            hits = search_engine.search(expand_query(prompt), k=3, expand=False)
-            if not hits:
-                answer = (
-                    "I could not find sufficient repository evidence for that question. "
-                    "Try a specific term such as VPN, password, printer, email, Wi-Fi, backup, or ransomware."
-                )
-                sources = []
-            else:
-                sentences = []
-                source_ids = []
-                for doc, score in hits:
-                    body = doc["text"].split("\n")
-                    sentences.append(f"{doc['id']} ({doc['category']}): {body[-1] if body else doc['text']}")
-                    source_ids.append(doc["id"])
-                answer = "Based on the closest Microsoft-style support records:\n\n" + "\n\n".join(
-                    f"- {item}" for item in sentences
-                )
-                sources = source_ids
+            hits = search_engine.search(prompt, k=3, expand=True)
+            answer, evidence = build_chat_response(hits, language)
+            sources = [item["id"] for item in evidence]
 
             st.session_state.chat_history.append(
-                {"role": "assistant", "content": answer, "sources": sources}
+                {
+                    "role": "assistant",
+                    "content": answer,
+                    "sources": sources,
+                    "evidence": evidence,
+                }
             )
             st.session_state.query_history.append(prompt)
             with st.chat_message("assistant"):
                 st.write(answer)
                 if sources:
-                    st.caption("Sources: " + ", ".join(sources))
+                    st.caption(f"{t('sources_label', language)}: " + ", ".join(sources))
+                    for excerpt in evidence:
+                        st.caption(t("evidence_label", language))
+                        st.write(f"{excerpt['id']} | {excerpt['title']}")
+                        st.code(excerpt["excerpt"])
 
 
-elif page == "Knowledge Graph":
-    st.title("Microsoft Knowledge Graph")
-    st.caption("Documents, categories, topics, systems, technicians, and departments")
+elif page == t("graph_nav", language):
+    st.title(t("graph_title", language))
+    st.caption(t("graph_caption", language))
     focus = st.selectbox(
-        "Highlight a category",
-        ["All categories", "policy", "manual", "incident_report", "kb_article", "technical_doc", "project_report"],
+        t("focus_category", language),
+        [None, "policy", "manual", "incident_report", "kb_article", "technical_doc", "project_report"],
+        format_func=lambda value: (
+            t("all_categories", language)
+            if value is None
+            else category_label(value, language)
+        ),
     )
-    figure = plot_knowledge_graph()
-    if focus != "All categories":
+    figure = plot_knowledge_graph(language)
+    if focus is not None:
         matching = [
             doc["id"] for doc in docs
             if doc["category"] == focus
         ]
-        st.caption(f"{focus}: {len(matching)} document nodes")
+        st.caption(
+            f"{category_label(focus, language)}: {len(matching)} "
+            f"{t('graph_category_documents', language)}"
+        )
     st.plotly_chart(figure, use_container_width=True)
 
-    st.subheader("Ontology-backed relationships")
+    st.subheader(t("ontology_relationships", language))
     st.dataframe(
         [
-            {"relation": "derivedFrom", "from": "KB-201", "to": "IR-INC-1001"},
-            {"relation": "solves", "from": "KB-201", "to": "INC-1001"},
-            {"relation": "describes", "from": "KB-201", "to": "Azure VPN Gateway"},
-            {"relation": "governs", "from": "Remote Work Policy", "to": "Azure VPN Gateway"},
-            {"relation": "aboutTopic", "from": "Incident Report / KB Article", "to": "VPN / Security"},
-            {"relation": "ownedBy", "from": "Document", "to": "Support / Operations Department"},
+            {t("relation", language): t("relation_derived_from", language), t("from", language): "KB-201", t("to", language): "IR-INC-1001"},
+            {t("relation", language): t("relation_solves", language), t("from", language): "KB-201", t("to", language): "INC-1001"},
+            {t("relation", language): t("relation_describes", language), t("from", language): "KB-201", t("to", language): "Azure VPN Gateway"},
+            {t("relation", language): t("relation_governs", language), t("from", language): "Remote Work Policy", t("to", language): "Azure VPN Gateway"},
+            {t("relation", language): t("relation_about_topic", language), t("from", language): "Incident Report / KB Article", t("to", language): "VPN / Security"},
+            {t("relation", language): t("relation_owned_by", language), t("from", language): "Document", t("to", language): "Support / Operations Department"},
         ],
         use_container_width=True,
     )
 
 
 else:
-    st.title("System evaluation")
+    st.title(t("evaluation_title", language))
 
-    st.subheader("Automated document classification")
+    st.subheader(t("classification_section", language))
     col1, col2 = st.columns(2)
     with col1:
-        st.metric("Test accuracy", "91.7%")
-        st.metric("Macro recall", "91.7%")
+        st.metric(t("test_accuracy", language), "91.7%")
+        st.metric(t("macro_recall", language), "91.7%")
     with col2:
-        st.metric("Logistic-regression 5-fold CV", "93.8%")
-        st.metric("Naive-Bayes 5-fold CV", "87.6%")
-    st.image(str(ROOT / "evidence" / "confusion_matrix.png"), caption="Existing classifier confusion matrix")
+        st.metric(t("logistic_cv", language), "93.8%")
+        st.metric(t("naive_bayes_cv", language), "87.6%")
+    st.image(
+        str(ROOT / "evidence" / "confusion_matrix.png"),
+        caption=t("confusion_matrix", language),
+    )
 
-    st.subheader("Recommendation and retrieval quality")
-    st.metric("Semantic-search top-1 category accuracy", "92%", "11 of 12 test queries")
+    st.subheader(t("retrieval_section", language))
+    st.metric(t("semantic_top1", language), "92%", t("test_queries", language))
     st.table([
-        {"Test case", "Query", "Top document", "Relevant?", "Observed value"},
-        {"1", "VPN connection problem", "printer or VPN technical record", "Use case dependent", "3.0 retrieval evidence"},
-        {"2", "Steps to install a printer", "manual / printer setup", "Yes", "Category match"},
-        {"3", "Ransomware attack on laptop", "ransomware incident report", "Yes", "Category match"},
-        {"4", "Password lockout", "password KB / policy", "Yes", "Category match"},
-        {"5", "Database server crashed", "database incident report", "Yes", "Category match"},
+        {
+            t("test_case", language): "1",
+            t("query", language): t("vpn_test_case", language),
+            t("top_document", language): t("vpn_top_document", language),
+            t("relevant", language): t("use_case_dependent", language),
+            t("observed_value", language): t("retrieval_evidence", language),
+        },
+        {
+            t("test_case", language): "2",
+            t("query", language): t("printer_test_case", language),
+            t("top_document", language): t("printer_top_document", language),
+            t("relevant", language): t("yes", language),
+            t("observed_value", language): t("category_match", language),
+        },
+        {
+            t("test_case", language): "3",
+            t("query", language): t("ransomware_test_case", language),
+            t("top_document", language): t("ransomware_top_document", language),
+            t("relevant", language): t("yes", language),
+            t("observed_value", language): t("category_match", language),
+        },
+        {
+            t("test_case", language): "4",
+            t("query", language): t("password_test_case", language),
+            t("top_document", language): t("password_top_document", language),
+            t("relevant", language): t("yes", language),
+            t("observed_value", language): t("category_match", language),
+        },
+        {
+            t("test_case", language): "5",
+            t("query", language): t("database_test_case", language),
+            t("top_document", language): t("database_top_document", language),
+            t("relevant", language): t("yes", language),
+            t("observed_value", language): t("category_match", language),
+        },
     ])
 
-    st.subheader("Usability review")
-    st.markdown(
-        """
-        | Criterion | Observed result | Interpretation |
-        |---|---|---|
-        | Ease of use | One interface exposes five areas with sidebar navigation | Low learning overhead |
-        | Clarity | Scores, categories, source snippets and IDs are displayed | Results can be interpreted and verified |
-        | Navigation | Search, chatbot, graph and evaluation share session context | Integrated exploration is possible |
-        | Grounding | Chat answers include repository IDs and categories | Reduces unsupported responses |
-        """
+    st.subheader(t("usability_review", language))
+    st.table(
+        [
+            {
+                t("criterion", language): t("ease_of_use", language),
+                t("observed_result", language): t("ease_result", language),
+                t("interpretation", language): t("low_learning", language),
+            },
+            {
+                t("criterion", language): t("clarity", language),
+                t("observed_result", language): t("clarity_result", language),
+                t("interpretation", language): t("interpretable", language),
+            },
+            {
+                t("criterion", language): t("navigation", language),
+                t("observed_result", language): t("navigation_result", language),
+                t("interpretation", language): t("exploration", language),
+            },
+            {
+                t("criterion", language): t("grounding", language),
+                t("observed_result", language): t("grounding_result", language),
+                t("interpretation", language): t("unsupported_claims", language),
+            },
+        ]
     )
-    st.subheader("Executive conclusion")
-    st.write(
-        "The prototype can accelerate document discovery, support recurring IT incidents, "
-        "reuse established fixes and help technicians train by following cited source documents. "
-        "The main current limitation is exact-word TF-IDF matching: synonyms and ambiguous "
-        "queries can miss relevant records. Production improvements should include embeddings, "
-        "metadata/rbac, continuous human-labeled evaluation, freshness controls, and analytics "
-        "for frequently unanswered questions."
-    )
+    st.subheader(t("executive_conclusion", language))
+    st.write(t("executive_summary", language))

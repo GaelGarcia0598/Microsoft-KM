@@ -6,7 +6,9 @@ Usage:
     python src/semantic_search.py                            # runs demo queries
 """
 import argparse
+import re
 import sys
+import unicodedata
 from pathlib import Path
 
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -28,8 +30,86 @@ CONCEPT_LEXICON = {
     "backup": ["restore", "recovery", "retention", "storage"],
 }
 
+SPANISH_QUERY_TRANSLATIONS = {
+    "problemas de conexion": "connection problems",
+    "problema de conexion": "connection problem",
+    "conexion a la vpn": "vpn connection",
+    "conexion vpn": "vpn connection",
+    "conectarse a la vpn": "connect to vpn",
+    "conectar a la vpn": "connect to vpn",
+    "no puedo conectarme": "cannot connect",
+    "no se conecta": "cannot connect",
+    "no funciona": "not working",
+    "certificado vencido": "expired certificate",
+    "certificado expirado": "expired certificate",
+    "impresora de red": "network printer",
+    "instalar una impresora": "install a printer",
+    "instalar impresora": "install printer",
+    "restablecer contrasena": "reset password",
+    "cambiar contrasena": "change password",
+    "cuenta bloqueada": "account locked",
+    "bloqueo de cuenta": "account lockout",
+    "correo electronico": "email",
+    "copia de seguridad": "backup",
+    "base de datos": "database",
+    "archivo adjunto": "attachment",
+    "red privada virtual": "vpn",
+    "contrasena": "password",
+    "certificado": "certificate",
+    "conexion": "connection",
+    "impresora": "printer",
+    "instalar": "install",
+    "controlador": "driver",
+    "toner": "toner",
+    "papel": "paper",
+    "bloqueada": "locked",
+    "bloqueado": "locked",
+    "restablecer": "reset",
+    "cambiar": "change",
+    "inicio de sesion": "login",
+    "autenticacion": "authentication",
+    "correo": "email",
+    "buzon": "mailbox",
+    "inalambrica": "wireless",
+    "inalambrico": "wireless",
+    "ataque": "attack",
+    "malicioso": "malicious",
+    "maliciosa": "malicious",
+    "adjunto": "attachment",
+    "restaurar": "restore",
+    "servidor": "server",
+    "lento": "slow",
+    "lenta": "slow",
+    "rendimiento": "performance",
+    "problema": "problem",
+    "ayuda": "support",
+    "red": "network",
+    "wifi": "wifi",
+}
 
-def expand_query(query):
+
+def _remove_accents(text: str) -> str:
+    normalized = unicodedata.normalize("NFD", text)
+    return "".join(char for char in normalized if unicodedata.category(char) != "Mn")
+
+
+def translate_query_to_english(query: str) -> str:
+    """Translate supported Spanish IT-support terms into corpus vocabulary."""
+    translated = _remove_accents(query)
+    for spanish, english in sorted(
+        SPANISH_QUERY_TRANSLATIONS.items(), key=lambda item: len(item[0]), reverse=True
+    ):
+        translated = re.sub(
+            rf"(?<!\w){re.escape(spanish)}(?!\w)",
+            english,
+            translated,
+            flags=re.IGNORECASE,
+        )
+    return translated
+
+
+def expand_query(query: str) -> str:
+    query = translate_query_to_english(query)
     q = query.lower()
     extra = [t for key, related in CONCEPT_LEXICON.items() if key in q for t in related]
     return f"{query} {' '.join(extra)}" if extra else query
@@ -45,6 +125,8 @@ class SemanticSearch:
     def search(self, query, k=5, expand=False):
         if expand:
             query = expand_query(query)
+        else:
+            query = translate_query_to_english(query)
         qvec = self.vectorizer.transform([query])             # query -> TF-IDF vector
         scores = cosine_similarity(qvec, self.matrix)[0]      # cosine similarity
         order = scores.argsort()[::-1][:k]
