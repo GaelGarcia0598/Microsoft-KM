@@ -1,4 +1,4 @@
-﻿question,expected_document,retrieved_document_ids,top_category,expected_category,relevant,top_similarity
-VPN connection problem,kb_article_01,"technical_doc_01, incident_report_01, kb_article_01, policy_04, kb_article_08",technical_doc,kb_article,True,0.22195910637288874
-printer offline installation setup,manual_05,"kb_article_05, manual_05, manual_01",kb_article,manual,True,0.344728473484192
-ransomware laptop malicious attachment,incident_report_04,"incident_report_04, manual_04, manual_08, kb_article_03",incident_report,incident_report,True,0.29645818898563847
+﻿question,expected_document,retrieved_document_ids,top_category,expected_category,relevant_retrieved,precision_at_5,recall_at_5,hit_at_5,relevance_judgment,top_similarity
+VPN connection problem,kb_article_01,"technical_doc_01, incident_report_01, kb_article_01, policy_04, kb_article_08",technical_doc,kb_article,1,0.2,1,1,Only the expected document is labeled relevant for each query; other retrieved documents are unjudged.,0.22195910637288874
+printer offline installation setup,manual_05,"kb_article_05, manual_05, manual_01",kb_article,manual,1,0.2,1,1,Only the expected document is labeled relevant for each query; other retrieved documents are unjudged.,0.344728473484192
+ransomware laptop malicious attachment,incident_report_04,"incident_report_04, manual_04, manual_08, kb_article_03",incident_report,incident_report,1,0.2,1,1,Only the expected document is labeled relevant for each query; other retrieved documents are unjudged.,0.29645818898563847

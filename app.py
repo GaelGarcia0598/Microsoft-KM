@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import sys
 from pathlib import Path
 
@@ -220,19 +221,23 @@ st.sidebar.title(t("brand", language))
 st.sidebar.caption(t("synthetic_caption", language))
 st.sidebar.metric(t("documents_metric", language), len(docs))
 st.sidebar.metric(t("categories_metric", language), 6)
-page = st.sidebar.radio(
+page_labels = {
+    "overview": t("overview_nav", language),
+    "search": t("search_nav", language),
+    "chat": t("chat_nav", language),
+    "graph": t("graph_nav", language),
+    "classification": t("classification_nav", language),
+    "evaluation": t("evaluation_nav", language),
+}
+page_label = st.sidebar.radio(
     t("workspace_label", language),
-    [
-        t("overview_nav", language),
-        t("search_nav", language),
-        t("chat_nav", language),
-        t("graph_nav", language),
-        t("evaluation_nav", language),
-    ],
+    list(page_labels.values()),
+    key=f"workspace_page_{language}",
 )
+page = next(key for key, label in page_labels.items() if label == page_label)
 
 
-if page == t("overview_nav", language):
+if page == "overview":
     st.title(t("overview_title", language))
     st.caption(t("overview_caption", language))
     col1, col2, col3, col4 = st.columns(4)
@@ -272,7 +277,42 @@ if page == t("overview_nav", language):
     )
 
 
-elif page == t("search_nav", language):
+elif page == "classification":
+    st.title(t("classification_title", language))
+    st.caption(t("classification_caption", language))
+    st.caption(t("classification_language_note", language))
+    classification_text = st.text_area(
+        t("classification_input", language),
+        placeholder=t("classification_placeholder", language),
+        height=180,
+    )
+    if st.button(t("classification_button", language), type="primary"):
+        if not classification_text.strip():
+            st.warning(t("classification_empty", language))
+        else:
+            ranked_probabilities = classify_text(classifier_model, classification_text)
+            predicted_category, confidence = ranked_probabilities[0]
+            category_col, confidence_col = st.columns(2)
+            category_col.metric(
+                t("predicted_category", language),
+                category_label(predicted_category, language),
+            )
+            confidence_col.metric(t("confidence", language), f"{confidence:.1%}")
+            st.subheader(t("probability_ranking", language))
+            st.dataframe(
+                [
+                    {
+                        t("category", language): category_label(category, language),
+                        t("probability", language): probability,
+                    }
+                    for category, probability in ranked_probabilities
+                ],
+                hide_index=True,
+                use_container_width=True,
+            )
+
+
+elif page == "search":
     st.title(t("search_title", language))
     st.caption(t("english_corpus_note", language))
     query = st.text_input(
@@ -315,7 +355,7 @@ elif page == t("search_nav", language):
                 )
 
 
-elif page == t("chat_nav", language):
+elif page == "chat":
     st.title(t("chat_title", language))
     st.caption(
         f"{t('chat_caption', language)}. {t('english_corpus_note', language)}"
@@ -363,7 +403,7 @@ elif page == t("chat_nav", language):
                         st.code(excerpt["excerpt"])
 
 
-elif page == t("graph_nav", language):
+elif page == "graph":
     st.title(t("graph_title", language))
     st.caption(t("graph_caption", language))
     focus = st.selectbox(
@@ -419,42 +459,28 @@ else:
 
     st.subheader(t("retrieval_section", language))
     st.metric(t("semantic_top1", language), "92%", t("test_queries", language))
+    with (ROOT / "evidence" / "final_recommendation_evaluation.csv").open(
+        encoding="utf-8-sig", newline=""
+    ) as evidence_file:
+        recommendation_rows = list(csv.DictReader(evidence_file))
+    precision = sum(float(row["precision_at_5"]) for row in recommendation_rows) / len(recommendation_rows)
+    recall = sum(float(row["recall_at_5"]) for row in recommendation_rows) / len(recommendation_rows)
+    hit_rate = sum(float(row["hit_at_5"]) for row in recommendation_rows) / len(recommendation_rows)
+    metric_cols = st.columns(3)
+    metric_cols[0].metric(t("precision_at_5", language), f"{precision:.1%}")
+    metric_cols[1].metric(t("recall_at_5", language), f"{recall:.1%}")
+    metric_cols[2].metric(t("hit_rate_at_5", language), f"{hit_rate:.1%}")
+    st.caption(t("evaluation_scope_note", language))
     st.table([
         {
-            t("test_case", language): "1",
-            t("query", language): t("vpn_test_case", language),
-            t("top_document", language): t("vpn_top_document", language),
-            t("relevant", language): t("use_case_dependent", language),
-            t("observed_value", language): t("retrieval_evidence", language),
-        },
-        {
-            t("test_case", language): "2",
-            t("query", language): t("printer_test_case", language),
-            t("top_document", language): t("printer_top_document", language),
-            t("relevant", language): t("yes", language),
-            t("observed_value", language): t("category_match", language),
-        },
-        {
-            t("test_case", language): "3",
-            t("query", language): t("ransomware_test_case", language),
-            t("top_document", language): t("ransomware_top_document", language),
-            t("relevant", language): t("yes", language),
-            t("observed_value", language): t("category_match", language),
-        },
-        {
-            t("test_case", language): "4",
-            t("query", language): t("password_test_case", language),
-            t("top_document", language): t("password_top_document", language),
-            t("relevant", language): t("yes", language),
-            t("observed_value", language): t("category_match", language),
-        },
-        {
-            t("test_case", language): "5",
-            t("query", language): t("database_test_case", language),
-            t("top_document", language): t("database_top_document", language),
-            t("relevant", language): t("yes", language),
-            t("observed_value", language): t("category_match", language),
-        },
+            t("query", language): row["question"],
+            t("expected_document", language): row["expected_document"],
+            t("retrieved_documents", language): row["retrieved_document_ids"],
+            t("precision_at_5", language): f"{float(row['precision_at_5']):.1%}",
+            t("recall_at_5", language): f"{float(row['recall_at_5']):.1%}",
+            t("hit_rate_at_5", language): f"{float(row['hit_at_5']):.0%}",
+        }
+        for row in recommendation_rows
     ])
 
     st.subheader(t("usability_review", language))
