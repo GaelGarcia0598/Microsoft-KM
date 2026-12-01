@@ -127,7 +127,7 @@ add_text(slide, 6.7, 1.35, 5.5, 1.4,
 add_bullets(slide, [
     "TF-IDF: English stop words, unigrams/bigrams and sublinear term frequency.",
     "Comparison: Naive Bayes 87.6% CV versus Logistic Regression 93.8% CV.",
-    "Interface reports the predicted category and probability ranking.",
+    "Users can enter new text in the interface to see its predicted category and ranked probabilities.",
 ], y=3.1, size=20)
 
 # 6. Recommendations
@@ -138,7 +138,8 @@ add_bullets(slide, [
     "Ontology expansion adds related terms for VPN, slow performance, email and password cases.",
     "Session query history adds search context to subsequent recommendations.",
     "The interface displays document ID, title, category and similarity score.",
-    "Final test set: 3/3 recommendation cases found the expected document.",
+    "Three labeled queries: Precision@5 20% (3 relevant results / 15 slots); Recall@5 100%; HitRate@5 100%.",
+    "One relevant document is labeled per query; other results are unjudged, and empty top-5 slots count as nonrelevant.",
 ], size=20)
 
 # 7. Chatbot
@@ -170,8 +171,10 @@ add_text(slide, 6.55, 1.45, 6.0, 4.8,
          [
              "Classifier test accuracy: 91.7%",
              "Search top-1 category accuracy: 92% (11/12)",
-             "Recommendation Precision@5: 100%",
+             "Recommendation Precision@5: 20%",
              "Recommendation Recall@5: 100%",
+             "Recommendation HitRate@5: 100%",
+             "Three queries, one labeled relevant document per query; other results are unjudged.",
              "Chatbot grounding test: 3/3 expected sources retrieved",
              "One remaining known miss: the VPN question ranks a technical document above the KB fix.",
          ],
@@ -194,6 +197,7 @@ add_title(slide, "10. Limitations and improvements")
 add_bullets(slide, [
     "TF-IDF misses semantic similarity when wording differs.",
     "The 48-document synthetic corpus does not represent real organizational language.",
+    "Recommendation metrics use one expected relevant document per query; other results are unjudged.",
     "Ontology expansion currently depends on a fixed lexical concept dictionary.",
     "No authentication, role-based access or document freshness filtering is implemented.",
     "Improve with embeddings/hybrid retrieval, metadata, role-based access, feedback and continuous human evaluation.",
@@ -207,7 +211,7 @@ add_bullets(slide, [
     "It provides traceable evidence for classification, retrieval and chatbot grounding.",
     "Expected impact: faster IT-resolution, improved knowledge reuse, structured training and better decision support.",
     "Repository: https://github.com/GaelGarcia0598/Microsoft-KM",
-    "Deployment: Streamlit Community Cloud using app.py and requirements.txt.",
+    "Deployment-ready for Streamlit Community Cloud; no public app URL is confirmed.",
 ], size=20)
 
 OUT.parent.mkdir(parents=True, exist_ok=True)

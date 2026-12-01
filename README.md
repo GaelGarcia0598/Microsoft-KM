@@ -40,7 +40,7 @@ The document set is small and synthetic; results demonstrate the method, not pro
 
 The final system is a Streamlit application that connects:
 
-1. **Automated classification** - TF-IDF with Logistic Regression and a Naive-Bayes comparison.
+1. **Interactive classification** - classify new text in the Streamlit app with a predicted category and ranked probabilities; the CLI remains available.
 2. **Document search and recommendation** - cosine similarity, ontology query expansion, and session query history.
 3. **Grounded chatbot** - natural-language questions with repository evidence and source IDs.
 4. **Knowledge graph** - documents, categories, topics, systems, departments and technician relationships.
@@ -66,6 +66,10 @@ python src/build_final_presentation.py
 python src/build_final_report.py
 ```
 
+### Final recommendation evaluation
+
+The three labeled recommendation queries are evaluated at a fixed depth of five. Each query has one expected relevant document: Precision@5 is the number of those documents retrieved divided by 15 total result slots; Recall@5 is the fraction of the three expected documents retrieved; HitRate@5 is the fraction of queries with an expected document in the top five. Current results are Precision@5 **20.0%**, Recall@5 **100.0%**, and HitRate@5 **100.0%**. Missing result slots count as nonrelevant. Other retrieved documents are unjudged, so these metrics reflect the limited one-relevant-document labels rather than exhaustive relevance judgments.
+
 ### English and Spanish
 
 Use the **Language / Idioma** selector in the sidebar; English is the default. The interface, search flow, graph and evaluation labels, and chatbot response summaries are available in English and Spanish. Spanish IT-support queries are mapped through a curated vocabulary to the English knowledge base, so the repository documents do not need to be duplicated or translated. Chatbot source excerpts and document titles remain in their original English and are shown unchanged, with that distinction labeled in the interface. No external translation service is used; Spanish query matching is limited to the supported IT vocabulary.
@@ -85,10 +89,4 @@ Use the **Language / Idioma** selector in the sidebar; English is the default. T
 
 ## Deployment
 
-The prototype is ready for Streamlit Community Cloud. Deploy by selecting this GitHub repository and setting:
-
-- Main file path: `app.py`
-- Python dependencies: `requirements.txt`
-- Branch: `main`
-
-Streamlit Cloud's generated public URL can replace `DEPLOYMENT_URL_PENDING` in project documentation after deployment.
+The repository is configured for Streamlit Community Cloud but has no confirmed public deployment URL. To publish it, sign in to [Streamlit Community Cloud](https://share.streamlit.io/), choose **Create app**, select `GaelGarcia0598/Microsoft-KM`, choose the `main` branch after merging this work, set the main file path to `app.py`, then choose **Deploy**. The resulting app URL can be added here after deployment is verified.

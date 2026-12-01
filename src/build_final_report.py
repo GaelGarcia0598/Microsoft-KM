@@ -75,7 +75,8 @@ def build():
         Paragraph(
             "<b>Classification.</b> Text is vectorized using lowercasing, English stop-word removal, "
             "unigrams/bigrams and sublinear term frequency. Logistic Regression was selected over "
-            "Naive Bayes using hold-out accuracy and 5-fold cross-validation.",
+            "Naive Bayes using hold-out accuracy and 5-fold cross-validation. The Streamlit interface "
+            "accepts new text and displays the predicted category with a ranked probability breakdown.",
             styles["Normal"],
         ),
         Paragraph(
@@ -108,8 +109,11 @@ def build():
             styles["Normal"],
         ),
         Paragraph(
-            "<b>Recommendations:</b> A three-case test found the expected repository document in the "
-            "Top-5 for VPN, printer and ransomware scenarios. Precision@5 and Recall@5 were both 1.000.",
+            "<b>Recommendations:</b> For three labeled VPN, printer and ransomware queries, "
+            "Precision@5 is 0.200 (three relevant results across 15 result slots), Recall@5 is 1.000 "
+            "(all three expected documents retrieved), and HitRate@5 is 1.000 (all three queries had "
+            "a hit). Each query has only one labeled relevant document; other retrieved documents are "
+            "unjudged, and missing result slots count as nonrelevant.",
             styles["Normal"],
         ),
         Paragraph(
@@ -162,7 +166,9 @@ def build():
         Paragraph(
             "The application is in app.py and uses requirements.txt. For local use, run "
             "\"pip install -r requirements.txt\" and \"streamlit run app.py\". "
-            "For Streamlit Community Cloud, set app.py as the main file and main as the deployment branch.",
+            "For Streamlit Community Cloud, select GaelGarcia0598/Microsoft-KM, use app.py as the main "
+            "file and main as the deployment branch after merging this work. No public deployment URL "
+            "has been confirmed.",
             styles["Normal"],
         ),
     ]

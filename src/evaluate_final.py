@@ -6,14 +6,17 @@ import csv
 import sys
 from pathlib import Path
 
-from sklearn.metrics import precision_score, recall_score
-
 sys.path.insert(0, str(Path(__file__).parent))
 from common import load_documents  # noqa: E402
 from semantic_search import SemanticSearch, expand_query  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parent.parent
+RECOMMENDATION_K = 5
+RELEVANCE_LIMITATION = (
+    "Only the expected document is labeled relevant for each query; "
+    "other retrieved documents are unjudged."
+)
 
 RECOMMENDATION_TESTS = [
     ("VPN connection problem", "kb_article_01", "kb_article"),
@@ -28,31 +31,42 @@ CHAT_TESTS = [
 ]
 
 
-def evaluate_recommendations() -> list[dict[str, object]]:
+def evaluate_recommendations() -> tuple[list[dict[str, object]], float, float, float]:
     docs = load_documents()
     engine = SemanticSearch(docs)
     rows = []
-    y_true = []
-    y_pred = []
+    precision_scores = []
+    recall_scores = []
+    hit_scores = []
     for query, expected_id, expected_category in RECOMMENDATION_TESTS:
-        hits = engine.search(expand_query(query), k=5, expand=False)
+        hits = engine.search(expand_query(query), k=RECOMMENDATION_K, expand=False)
         hit_ids = [doc["id"] for doc, _ in hits]
-        relevant = expected_id in hit_ids
+        relevant_retrieved = int(expected_id in hit_ids)
+        precision_at_k = relevant_retrieved / RECOMMENDATION_K
+        recall_at_k = relevant_retrieved
+        hit_at_k = relevant_retrieved
         top_category = hits[0][0]["category"] if hits else None
-        y_true.append(1)
-        y_pred.append(int(relevant))
+        precision_scores.append(precision_at_k)
+        recall_scores.append(recall_at_k)
+        hit_scores.append(hit_at_k)
         rows.append({
             "question": query,
             "expected_document": expected_id,
             "retrieved_document_ids": ", ".join(hit_ids),
             "top_category": top_category,
             "expected_category": expected_category,
-            "relevant": relevant,
+            "relevant_retrieved": relevant_retrieved,
+            "precision_at_5": precision_at_k,
+            "recall_at_5": recall_at_k,
+            "hit_at_5": hit_at_k,
+            "relevance_judgment": RELEVANCE_LIMITATION,
             "top_similarity": hits[0][1] if hits else 0.0,
         })
-    precision = precision_score(y_true, y_pred, zero_division=0)
-    recall = recall_score(y_true, y_pred, zero_division=0)
-    return rows, precision, recall
+    test_count = len(rows)
+    precision = sum(precision_scores) / test_count
+    recall = sum(recall_scores) / test_count
+    hit_rate = sum(hit_scores) / test_count
+    return rows, precision, recall, hit_rate
 
 
 def evaluate_chatbot_queries() -> list[dict[str, object]]:
@@ -72,18 +86,20 @@ def evaluate_chatbot_queries() -> list[dict[str, object]]:
 
 
 def main() -> int:
-    recommendation_rows, precision, recall = evaluate_recommendations()
+    recommendation_rows, precision, recall, hit_rate = evaluate_recommendations()
     chat_rows = evaluate_chatbot_queries()
 
     print("=== Recommendation evaluation ===")
     for row in recommendation_rows:
         print(
-            f"- {row['question']}: relevant={row['relevant']}, "
+            f"- {row['question']}: relevant_retrieved={row['relevant_retrieved']}, "
             f"retrieved={row['retrieved_document_ids']}, "
             f"top_similarity={row['top_similarity']:.3f}"
         )
-    print(f"Precision@5: {precision:.3f}")
-    print(f"Recall@5:    {recall:.3f}")
+    print(f"Precision@{RECOMMENDATION_K}: {precision:.3f}")
+    print(f"Recall@{RECOMMENDATION_K}:    {recall:.3f}")
+    print(f"HitRate@{RECOMMENDATION_K}:   {hit_rate:.3f}")
+    print(f"Relevance limitation: {RELEVANCE_LIMITATION}")
 
     print("\n=== Chatbot grounding evidence ===")
     for row in chat_rows:
