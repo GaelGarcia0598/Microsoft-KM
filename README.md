@@ -66,6 +66,10 @@ python src/build_final_presentation.py
 python src/build_final_report.py
 ```
 
+### English and Spanish
+
+Use the **Language / Idioma** selector in the sidebar; English is the default. The interface, search flow, graph and evaluation labels, and chatbot response summaries are available in English and Spanish. Spanish IT-support queries are mapped through a curated vocabulary to the English knowledge base, so the repository documents do not need to be duplicated or translated. Chatbot source excerpts and document titles remain in their original English and are shown unchanged, with that distinction labeled in the interface. No external translation service is used; Spanish query matching is limited to the supported IT vocabulary.
+
 ## Final deliverables
 
 | File | Purpose |
