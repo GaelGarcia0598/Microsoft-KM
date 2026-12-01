@@ -89,4 +89,4 @@ Use the **Language / Idioma** selector in the sidebar; English is the default. T
 
 ## Deployment
 
-The repository is configured for Streamlit Community Cloud but has no confirmed public deployment URL. To publish it, sign in to [Streamlit Community Cloud](https://share.streamlit.io/), choose **Create app**, select `GaelGarcia0598/Microsoft-KM`, choose the `main` branch after merging this work, set the main file path to `app.py`, then choose **Deploy**. The resulting app URL can be added here after deployment is verified.
+The app is deployed on Streamlit Community Cloud: [Open Microsoft KM](https://microsoft-km-4d5kvnkghaqnhsxgjwmmzj.streamlit.app).

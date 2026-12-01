@@ -211,7 +211,7 @@ add_bullets(slide, [
     "It provides traceable evidence for classification, retrieval and chatbot grounding.",
     "Expected impact: faster IT-resolution, improved knowledge reuse, structured training and better decision support.",
     "Repository: https://github.com/GaelGarcia0598/Microsoft-KM",
-    "Deployment-ready for Streamlit Community Cloud; no public app URL is confirmed.",
+    "Live Streamlit Cloud app: https://microsoft-km-4d5kvnkghaqnhsxgjwmmzj.streamlit.app",
 ], size=20)
 
 OUT.parent.mkdir(parents=True, exist_ok=True)

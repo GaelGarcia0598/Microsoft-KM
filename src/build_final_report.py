@@ -166,9 +166,8 @@ def build():
         Paragraph(
             "The application is in app.py and uses requirements.txt. For local use, run "
             "\"pip install -r requirements.txt\" and \"streamlit run app.py\". "
-            "For Streamlit Community Cloud, select GaelGarcia0598/Microsoft-KM, use app.py as the main "
-            "file and main as the deployment branch after merging this work. No public deployment URL "
-            "has been confirmed.",
+            "The live Streamlit Community Cloud app is available at "
+            "https://microsoft-km-4d5kvnkghaqnhsxgjwmmzj.streamlit.app.",
             styles["Normal"],
         ),
     ]
