@@ -35,3 +35,56 @@ python src/evaluate_search.py
 - Search: expected category as top result in 11 of 12 test queries (92%).
 
 The document set is small and synthetic; results demonstrate the method, not production accuracy.
+
+## Final integrated prototype
+
+The final system is a Streamlit application that connects:
+
+1. **Automated classification** - TF-IDF with Logistic Regression and a Naive-Bayes comparison.
+2. **Document search and recommendation** - cosine similarity, ontology query expansion, and session query history.
+3. **Grounded chatbot** - natural-language questions with repository evidence and source IDs.
+4. **Knowledge graph** - documents, categories, topics, systems, departments and technician relationships.
+5. **Evaluation** - classification, retrieval/recommendation evidence, usability analysis and organizational impact.
+
+### Run locally
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Open the URL printed by Streamlit, usually `http://localhost:8501`.
+
+### Test components
+
+```bash
+python src/classifier.py
+python src/semantic_search.py "how do I fix a VPN connection problem" -k 5
+python src/evaluate_search.py
+python src/evaluate_final.py
+python src/build_final_presentation.py
+python src/build_final_report.py
+```
+
+## Final deliverables
+
+| File | Purpose |
+|---|---|
+| `app.py` | Integrated Streamlit interface |
+| `src/evaluate_final.py` | Recommendation and chatbot-grounding evidence |
+| `src/build_final_presentation.py` | 12-slide executive presentation |
+| `src/build_final_report.py` | Technical PDF report |
+| `evidence/final_recommendation_evaluation.csv` | Recommendation test evidence |
+| `evidence/final_chatbot_evidence.csv` | Chatbot grounding evidence |
+| `docs/Microsoft_KM_Final_Technical_Report.pdf` | Architecture and evaluation report |
+| `docs/Microsoft_KM_Final_Presentation.pptx` | Executive presentation |
+
+## Deployment
+
+The prototype is ready for Streamlit Community Cloud. Deploy by selecting this GitHub repository and setting:
+
+- Main file path: `app.py`
+- Python dependencies: `requirements.txt`
+- Branch: `main`
+
+Streamlit Cloud's generated public URL can replace `DEPLOYMENT_URL_PENDING` in project documentation after deployment.

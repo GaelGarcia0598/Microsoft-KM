@@ -1,0 +1,4 @@
+﻿question,expected_document,retrieved_document_ids,answer_grounded,first_similarity
+A VPN certificate expired. What should an engineer check?,incident_report_01,"incident_report_01, technical_doc_01, kb_article_01",True,0.26264223500181166
+How do I install a network printer?,manual_05,"manual_05, kb_article_05, incident_report_05",True,0.3791189429276658
+How should a support team handle ransomware?,incident_report_04,"incident_report_04, manual_03, project_report_01",True,0.15142029444980942
